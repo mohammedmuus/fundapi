@@ -1,6 +1,6 @@
 # fundapi
 
-Practice fund investment API built with Django and PostgreSQL.
+Practice investment fund API built with Django and PostgreSQL.
 
 ## Setup
 
