@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Django
+db.sqlite3
+media/
+staticfiles/
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Tests and coverage
+.coverage
+htmlcov/
+
+# Editors
+.vscode/
+.idea/
