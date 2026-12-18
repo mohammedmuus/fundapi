@@ -9,4 +9,4 @@
 - GET /api/v1/subscriptions/ list the signed-in client's subscriptions
 
 ## Redemptions
-- POST /api/v1/redemptions/ create a redemption
+- POST /api/v1/redemptions/ create a redemption (needs Idempotency-Key header)
