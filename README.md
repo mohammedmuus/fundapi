@@ -4,4 +4,5 @@ Practice fund investment API built with Django and PostgreSQL.
 
 ## Setup
 
-Run the project with Docker Compose.
+Create a virtual environment, then install the packages in requirements.txt, Run the project with Docker Compose..
+
