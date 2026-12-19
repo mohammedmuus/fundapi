@@ -1,6 +1,6 @@
 """Turn pending subscriptions into units at a published NAV."""
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, Decimal
 
 from django.db import transaction
 from django.db.models import F
@@ -14,7 +14,7 @@ UNIT_PLACES = Decimal("0.0001")
 
 def calculate_units(amount: Decimal, nav_per_unit: Decimal) -> Decimal:
     """Units bought for an amount at a NAV, rounded half up to 4 decimal places."""
-    return (amount / nav_per_unit).quantize(UNIT_PLACES, rounding=ROUND_HALF_UP)
+    return (amount / nav_per_unit).quantize(UNIT_PLACES, rounding=ROUND_DOWN)
 
 
 def price_pending_subscriptions(nav: FundNav) -> int:
