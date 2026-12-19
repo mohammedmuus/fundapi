@@ -14,6 +14,10 @@ class CalculateUnitsTests(TestCase):
         units = calculate_units(Decimal("250000.00"), Decimal("1.4823"))
         self.assertEqual(units, Decimal("168656.8171"))
 
+    def test_rounds_up_when_fifth_decimal_is_five_or_more(self):
+        units = calculate_units(Decimal("150000.00"), Decimal("1.4823"))
+        self.assertEqual(units, Decimal("101194.0903"))
+
 
 class PricePendingSubscriptionsTests(TestCase):
     def setUp(self):
