@@ -18,6 +18,7 @@ staticfiles/
 # Tests and coverage
 .coverage
 htmlcov/
+RELEASE
 
 # Editors
 .vscode/

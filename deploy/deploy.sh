@@ -19,6 +19,7 @@ echo "==> Fetching $BRANCH"
 git fetch --prune origin
 git checkout "$BRANCH"
 git reset --hard "origin/$BRANCH"
+git rev-parse --short HEAD > RELEASE
 
 echo "==> Installing dependencies"
 "$VENV/bin/pip" install --quiet -r requirements.txt
