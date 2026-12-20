@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -5,6 +6,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from .cache import LATEST_NAV_TIMEOUT_SECONDS, latest_nav_key
 from .models import Fund, FundNav
 from .serializers import FundNavSerializer, FundSerializer
 
@@ -20,9 +22,14 @@ class FundViewSet(viewsets.ReadOnlyModelViewSet):
     @extend_schema(responses=FundNavSerializer)
     @action(detail=True, methods=["get"])
     def nav(self, request, code=None):
-        """Latest published NAV for the fund."""
-        fund = self.get_object()
-        latest = fund.navs.filter(status=FundNav.Status.PUBLISHED).first()
-        if latest is None:
-            raise NotFound("No published NAV for this fund yet.")
-        return Response(FundNavSerializer(latest).data)
+        """Latest published NAV for the fund, cached until a NAV or the fund changes."""
+        key = latest_nav_key(code)
+        data = cache.get(key)
+        if data is None:
+            fund = self.get_object()
+            latest = fund.navs.filter(status=FundNav.Status.PUBLISHED).first()
+            if latest is None:
+                raise NotFound("No published NAV for this fund yet.")
+            data = dict(FundNavSerializer(latest).data)
+            cache.set(key, data, LATEST_NAV_TIMEOUT_SECONDS)
+        return Response(data)

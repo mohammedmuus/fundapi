@@ -4,3 +4,4 @@ from .settings import *  # noqa: F403
 
 DATABASES.pop("replica", None)  # noqa: F405
 DATABASE_ROUTERS = []
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
