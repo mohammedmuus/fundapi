@@ -19,3 +19,8 @@ max_requests_jitter = 100
 # Send access and error logs to the console, where Docker and systemd collect them.
 accesslog = "-"
 errorlog = "-"
+
+
+# Gunicorn 27 opens a control socket in the user's home folder. The app user has no
+# home folder and we do not use that interface, so it is switched off.
+control_socket_disable = True
