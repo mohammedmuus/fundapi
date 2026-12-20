@@ -101,11 +101,31 @@ services:
       - --storage.tsdb.retention.time=7d
     volumes:
       - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
     secrets:
       - metrics_token
     ports:
       - "127.0.0.1:9090:9090"
+    depends_on:
+      - alertmanager
+
+
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: fundapi-alertmanager
+    profiles: [ "monitoring" ]
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./deploy/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    secrets:
+      - smtp_password
+    ports:
+      - "127.0.0.1:9093:9093"
 
   grafana:
     image: grafana/grafana:latest
@@ -129,9 +149,12 @@ volumes:
   pgdata-replica:
   prometheus-data:
   grafana-data:
+  alertmanager-data:
 
 
 
 secrets:
   metrics_token:
     environment: METRICS_TOKEN
+  smtp_password:
+    environment: SMTP_PASSWORD
