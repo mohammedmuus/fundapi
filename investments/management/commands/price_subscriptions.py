@@ -13,10 +13,14 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         try:
-            nav = FundNav.objects.select_related("fund").get(
-                fund__code=options["fund"],
-                nav_date=options["date"],
-                status=FundNav.Status.PUBLISHED,
+            nav = (
+                FundNav.objects.using("default")
+                .select_related("fund")
+                .get(
+                    fund__code=options["fund"],
+                    nav_date=options["date"],
+                    status=FundNav.Status.PUBLISHED,
+                )
             )
         except FundNav.DoesNotExist as exc:
             raise CommandError("No published NAV for that fund and date.") from exc
