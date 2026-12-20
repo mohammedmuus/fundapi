@@ -5,6 +5,7 @@ Practice investment fund API built with Django and PostgreSQL.
 ## Setup
 
 1. Create a virtual environment and install the developer requirements:
+   Also install Gitleaks, used by the secret scanning hook: `winget install -e --id Gitleaks.Gitleaks`
 
    ```
    py -m venv .venv
