@@ -8,6 +8,8 @@ User=fundapi
 Group=fundapi
 WorkingDirectory=/srv/fundapi/app
 EnvironmentFile=/etc/fundapi/fundapi.env
+RuntimeDirectory=fundapi
+Environment=PROMETHEUS_MULTIPROC_DIR=/run/fundapi/metrics
 ExecStart=/srv/fundapi/venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000
 ExecReload=/bin/kill -s HUP $MAINPID
 Restart=on-failure

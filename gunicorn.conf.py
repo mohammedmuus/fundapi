@@ -24,3 +24,20 @@ errorlog = "-"
 # Gunicorn 27 opens a control socket in the user's home folder. The app user has no
 # home folder and we do not use that interface, so it is switched off.
 control_socket_disable = True
+
+
+def on_starting(server):
+    """Empty the metrics folder at start, so old numbers from a previous run are dropped."""
+    folder = os.environ.get("PROMETHEUS_MULTIPROC_DIR")
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+        for name in os.listdir(folder):
+            os.remove(os.path.join(folder, name))
+
+
+def child_exit(server, worker):
+    """Tell the metrics library that a worker has stopped, so its gauges are dropped."""
+    if os.environ.get("PROMETHEUS_MULTIPROC_DIR"):
+        from prometheus_client import multiprocess
+
+        multiprocess.mark_process_dead(worker.pid)

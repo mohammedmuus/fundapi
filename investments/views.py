@@ -4,6 +4,8 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from config.metrics import SUBSCRIPTIONS_CREATED
+
 from .models import Holding, Subscription
 from .serializers import SubscriptionCreateSerializer, SubscriptionSerializer
 
@@ -65,6 +67,8 @@ class SubscriptionViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewse
                 subscription = Subscription.objects.create(
                     client=request.user, fund=fund, amount=amount, idempotency_key=key
                 )
+                # Count it only once the database has really saved it.
+                transaction.on_commit(lambda: SUBSCRIPTIONS_CREATED.labels(fund.code).inc())
         except IntegrityError:
             existing = Subscription.objects.select_related("fund").get(
                 client=request.user, idempotency_key=key
