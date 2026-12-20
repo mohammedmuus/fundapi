@@ -9,3 +9,6 @@ select = ["E", "F", "W", "I", "B", "UP", "DJ", "S"]
 [tool.ruff.lint.per-file-ignores]
 "**/tests.py" = ["S101"]
 "**/tests/*" = ["S101"]
+
+[tool.bandit]
+exclude_dirs = [".venv", "funds/tests", "investments/tests", "audit/tests"]
