@@ -15,12 +15,31 @@ RestartSec=5
 KillMode=mixed
 TimeoutStopSec=30
 
-# Hardening: the app cannot gain new privileges, sees a private /tmp,
-# cannot write to system folders and cannot read anyone's home folder.
+# Hardening: the app runs with the fewest rights it needs. It cannot gain privileges,
+# change system files, read home folders, see other processes or load kernel modules.
 NoNewPrivileges=true
+CapabilityBoundingSet=
 PrivateTmp=true
-ProtectSystem=full
+PrivateDevices=true
+ProtectSystem=strict
 ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0027
 
 [Install]
 WantedBy=multi-user.target
