@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+.env
+.env.*
+!.env.example
+__pycache__
+*.pyc
+db.sqlite3
+staticfiles
+.pre-commit-config.yaml
+.ruff_cache
+.pytest_cache
+.idea
+.vscode
+*.log

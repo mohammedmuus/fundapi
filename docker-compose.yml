@@ -56,6 +56,27 @@ services:
       timeout: 3s
       retries: 10
 
+  web:
+    build: .
+    image: fundapi:local
+    container_name: fundapi-web
+    profiles: [ "app" ]
+    env_file: .env
+    environment:
+      DEBUG: "False"
+      DATABASE_URL: postgres://fundapi:${POSTGRES_PASSWORD}@db:5432/fundapi
+      DATABASE_REPLICA_URL: postgres://fundapi:${POSTGRES_PASSWORD}@db-replica:5432/fundapi
+      REDIS_URL: redis://redis:6379/1
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      db-replica:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
 volumes:
   pgdata:
   pgdata-replica:
