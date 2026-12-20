@@ -28,7 +28,7 @@ jobs:
           --health-retries 10
 
     env:
-      SECRET_KEY: ci-only-secret-key-used-nowhere-else
+      SECRET_KEY: ci-only-not-a-secret-ci-only-not-a-secret-ci-only-not-a-secret
       DEBUG: "False"
       ALLOWED_HOSTS: 127.0.0.1,localhost
       DATABASE_URL: postgres://fundapi:ci-only-password@127.0.0.1:5432/fundapi
@@ -62,8 +62,14 @@ jobs:
       - name: Tests
         run: python manage.py test --settings=config.settings_test
 
+      - name: Production settings check
+        run: python manage.py check --deploy --fail-level WARNING
+        env:
+          SECURE_HTTPS: "True"
+          SECURE_HSTS_SECONDS: "31536000"
+
       - name: Security scan
-        run: bandit -r funds investments config -ll -x investments/tests
+        run: bandit -c pyproject.toml -r . -ll
 
       - name: Dependency audit
         run: pip-audit -r requirements.txt
