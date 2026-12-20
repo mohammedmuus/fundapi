@@ -80,3 +80,8 @@ jobs:
 
       - name: Dependency audit
         run: pip-audit -r requirements.txt
+
+      - name: Alert rules
+        run: |
+          docker run --rm -v "$PWD/deploy/monitoring:/rules" -w /rules --entrypoint promtool prom/prometheus:latest check rules alerts.yml
+          docker run --rm -v "$PWD/deploy/monitoring:/rules" -w /rules --entrypoint promtool prom/prometheus:latest test rules alerts.test.yml
