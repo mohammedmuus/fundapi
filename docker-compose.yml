@@ -68,6 +68,8 @@ services:
       DATABASE_REPLICA_URL: postgres://fundapi:${POSTGRES_PASSWORD}@db-replica:5432/fundapi
       REDIS_URL: redis://redis:6379/1
       NUM_PROXIES: "1"
+      ALLOWED_HOSTS: localhost,127.0.0.1,web
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
     expose:
       - "8000"
     depends_on:
@@ -89,6 +91,47 @@ services:
     depends_on:
       web:
         condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: fundapi-prometheus
+    profiles: [ "monitoring" ]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    secrets:
+      - metrics_token
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: fundapi-grafana
+    profiles: [ "monitoring" ]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
 volumes:
   pgdata:
   pgdata-replica:
+  prometheus-data:
+  grafana-data:
+
+
+
+secrets:
+  metrics_token:
+    environment: METRICS_TOKEN
