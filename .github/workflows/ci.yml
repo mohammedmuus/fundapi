@@ -60,7 +60,7 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
 
       - name: Tests
-        run: python manage.py test
+        run: python manage.py test --settings=config.settings_test
 
       - name: Security scan
         run: bandit -r funds investments config -ll -x investments/tests
