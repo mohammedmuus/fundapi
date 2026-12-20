@@ -5,6 +5,8 @@ from pathlib import Path
 import environ
 from django.utils.csp import CSP
 
+from config.sentry import init_sentry
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env(DEBUG=(bool, False))
@@ -177,3 +179,17 @@ LOGGING = {
         },
     },
 }
+
+
+# Error reporting to Sentry. Off unless SENTRY_DSN is set. The deploy script writes the
+# deployed commit into RELEASE, so every error shows which release it came from.
+RELEASE_FILE = BASE_DIR / "RELEASE"
+RELEASE = RELEASE_FILE.read_text().strip() if RELEASE_FILE.exists() else ""
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    init_sentry(
+        dsn=SENTRY_DSN,
+        environment=env("SENTRY_ENVIRONMENT", default="development"),
+        release=RELEASE,
+        traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
+    )
