@@ -1,0 +1,6 @@
+"""Settings for running tests: one database only, so test data is visible to every query."""
+
+from .settings import *  # noqa: F403
+
+DATABASES.pop("replica", None)  # noqa: F405
+DATABASE_ROUTERS = []

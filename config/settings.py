@@ -57,6 +57,9 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 if env("DATABASE_URL", default=""):
     DATABASES = {"default": env.db("DATABASE_URL")}
+    if env("DATABASE_REPLICA_URL", default=""):
+        DATABASES["replica"] = env.db("DATABASE_REPLICA_URL")
+        DATABASE_ROUTERS = ["config.routers.PrimaryReplicaRouter"]
 else:
     DATABASES = {
         "default": {
