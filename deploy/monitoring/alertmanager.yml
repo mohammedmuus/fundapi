@@ -1,0 +1,29 @@
+# Alertmanager receives firing alerts from Prometheus, groups them and sends one email.
+global:
+  smtp_smarthost: smtp.gmail.com:587
+  smtp_from: mnassor28@gmail.com
+  smtp_auth_username: mnassor28@gmail.com
+  smtp_auth_password_file: /run/secrets/smtp_password
+  smtp_require_tls: true
+
+route:
+  receiver: email
+  group_by: ["alertname"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: email
+      repeat_interval: 1h
+
+receivers:
+  - name: email
+    email_configs:
+      - to: mnassor28@gmail.com
+        send_resolved: true
+
+# While the app is down, do not also send "slow requests" mail for it.
+inhibit_rules:
+  - source_matchers: ['alertname="FundapiDown"']
+    target_matchers: ['severity="warning"']
