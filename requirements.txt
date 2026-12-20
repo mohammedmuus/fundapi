@@ -8,3 +8,4 @@ drf-spectacular==0.30.0
 psycopg==3.3.10
 psycopg-binary==3.3.10
 redis==8.2.1
+drf-spectacular-sidecar==2026.10.1
