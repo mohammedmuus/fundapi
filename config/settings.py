@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "funds",
     "investments",
+    "audit",
 ]
 
 MIDDLEWARE = [
