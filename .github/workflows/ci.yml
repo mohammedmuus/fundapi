@@ -62,8 +62,14 @@ jobs:
       - name: Tests
         run: python manage.py test --settings=config.settings_test
 
+      - name: Production settings check
+        run: python manage.py check --deploy --fail-level WARNING
+        env:
+          SECURE_HTTPS: "True"
+          SECURE_HSTS_SECONDS: "31536000"
+
       - name: Security scan
-        run: bandit -r funds investments config -ll -x investments/tests
+        run: bandit -c pyproject.toml -r . -ll
 
       - name: Dependency audit
         run: pip-audit -r requirements.txt
