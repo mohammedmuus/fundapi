@@ -1,0 +1,37 @@
+# Alert rules. Prometheus checks them every 15 seconds; "for" means the problem must last
+# that long before anyone is told, so one slow request never wakes a person up.
+groups:
+  - name: fundapi
+    rules:
+      - alert: FundapiDown
+        expr: up{job="fundapi"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "fundapi is not answering"
+          description: "Prometheus could not read /metrics/ from {{ $labels.instance }} for 1 minute."
+
+      - alert: FundapiHighErrorRate
+        expr: |
+          (sum(rate(fundapi_http_requests_total{status=~"5.."}[5m])) or vector(0))
+            / clamp_min(sum(rate(fundapi_http_requests_total[5m])), 1e-9) > 0.05
+          and sum(rate(fundapi_http_requests_total[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "More than 5 percent of requests fail"
+          description: "{{ $value | humanizePercentage }} of requests returned a 5xx error over 5 minutes."
+
+      - alert: FundapiSlowRequests
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le, route) (rate(fundapi_http_request_duration_seconds_bucket{route!="health/"}[5m]))
+          ) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow responses on {{ $labels.route }}"
+          description: "95 percent of requests on {{ $labels.route }} take up to {{ $value | humanizeDuration }}."
