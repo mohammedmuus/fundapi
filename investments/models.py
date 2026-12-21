@@ -49,6 +49,10 @@ class Subscription(models.Model):
     units = models.DecimalField(max_digits=20, decimal_places=4, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     settled_at = models.DateTimeField(null=True, blank=True)
+    # Filled by the model service after saving. Empty means "not scored yet".
+    risk_score = models.FloatField(null=True, blank=True)
+    risk_flagged = models.BooleanField(null=True, blank=True)
+    risk_model_version = models.CharField(max_length=32, blank=True)
 
     class Meta:
         ordering = ["-created_at"]

@@ -12,8 +12,17 @@ class HoldingAdmin(admin.ModelAdmin):
 
 @admin.register(Subscription)
 class SubscriptionAdmin(admin.ModelAdmin):
-    list_display = ["id", "client", "fund", "amount", "status", "units", "created_at"]
-    list_filter = ["status", "fund"]
+    list_display = [
+        "id",
+        "client",
+        "fund",
+        "amount",
+        "status",
+        "units",
+        "risk_flagged",
+        "created_at",
+    ]
+    list_filter = ["status", "fund", "risk_flagged"]
     readonly_fields = [
         "client",
         "fund",
@@ -24,4 +33,15 @@ class SubscriptionAdmin(admin.ModelAdmin):
         "units",
         "created_at",
         "settled_at",
+        "risk_score",
+        "risk_flagged",
+        "risk_model_version",
     ]
+
+    # Subscriptions are money records: created only through the API (with an
+    # idempotency key) and never deleted. The admin is for looking and reviewing.
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

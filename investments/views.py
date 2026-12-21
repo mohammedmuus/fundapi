@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from config.metrics import SUBSCRIPTIONS_CREATED
 
 from .models import Holding, Subscription
+from .risk import score_subscription
 from .serializers import SubscriptionCreateSerializer, SubscriptionSerializer
 
 IDEMPOTENCY_HEADER = OpenApiParameter(
@@ -69,6 +70,9 @@ class SubscriptionViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewse
                 )
                 # Count it only once the database has really saved it.
                 transaction.on_commit(lambda: SUBSCRIPTIONS_CREATED.labels(fund.code).inc())
+                # Ask the model service only after the money record is safely saved.
+                # robust=True: an error in scoring is logged and never fails the request.
+                transaction.on_commit(lambda: score_subscription(subscription.id), robust=True)
         except IntegrityError:
             existing = Subscription.objects.select_related("fund").get(
                 client=request.user, idempotency_key=key
