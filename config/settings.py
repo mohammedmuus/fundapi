@@ -198,3 +198,9 @@ if SENTRY_DSN:
 
 # Prometheus reads /metrics/ with this token. Empty means /metrics/ always answers 404.
 METRICS_TOKEN = env("METRICS_TOKEN", default="")
+
+# Model service (Chapter 14). Empty URL switches risk scoring off.
+ML_SERVICE_URL = env("ML_SERVICE_URL", default="")
+ML_SERVICE_API_KEY = env("ML_SERVICE_API_KEY", default="")
+ML_SERVICE_TIMEOUT = env.float("ML_SERVICE_TIMEOUT", default=1.0)
+ML_SERVICE_PAUSE_SECONDS = env.int("ML_SERVICE_PAUSE_SECONDS", default=30)
