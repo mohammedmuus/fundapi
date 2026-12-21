@@ -26,7 +26,7 @@ def build_features(df):
     data["amount_vs_usual"] = (data["amount"] / usual).fillna(1.0)
     data["log_amount"] = data["amount"].map(math.log10)
     data["hour"] = local.dt.hour
-    data["is_weekend"] = (local.dt.weekday >= 5).astype(int)
+    data["is_weekend"] = (local.dt.day_of_week >= 5).astype(int)
     return data
 
 
