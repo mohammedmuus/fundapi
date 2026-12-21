@@ -80,6 +80,21 @@ services:
       redis:
         condition: service_started
 
+  ml:
+    build:
+      context: .
+      dockerfile: mlservice/Dockerfile
+    image: fundapi-ml:local
+    container_name: fundapi-ml
+    profiles: [ "app" ]
+    environment:
+      ML_SERVICE_API_KEY: ${ML_SERVICE_API_KEY:?Set ML_SERVICE_API_KEY in .env}
+      MODEL_DIR: /models
+    volumes:
+      - ./ml/artifacts:/models:ro
+    ports:
+      - "127.0.0.1:8100:8100"
+
   nginx:
     image: nginx:stable-alpine
     container_name: fundapi-nginx
