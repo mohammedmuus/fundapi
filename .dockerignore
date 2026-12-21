@@ -14,4 +14,7 @@ staticfiles
 .idea
 .vscode
 *.log
-ml
+ml/data
+ml/artifacts
+ml/tests
+mlservice/tests
