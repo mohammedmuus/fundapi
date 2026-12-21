@@ -47,7 +47,7 @@ jobs:
           cache-dependency-path: requirements*.txt
 
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt bandit pip-audit
+        run: pip install -r requirements-dev.txt -r ml/requirements.txt bandit pip-audit
 
       - name: Lint
         run: ruff check .
@@ -79,7 +79,7 @@ jobs:
           ./gitleaks git --redact --verbose .
 
       - name: Dependency audit
-        run: pip-audit -r requirements.txt
+        run: pip-audit -r requirements.txt -r ml/requirements.txt
 
       - name: Alert rules
         run: |
