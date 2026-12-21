@@ -23,3 +23,5 @@ RELEASE
 # Editors
 .vscode/
 .idea/
+ml/data/
+ml/artifacts/
