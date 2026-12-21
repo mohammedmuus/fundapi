@@ -70,6 +70,7 @@ services:
       NUM_PROXIES: "1"
       ALLOWED_HOSTS: localhost,127.0.0.1,web
       PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
+      ML_SERVICE_URL: http://ml:8100
     expose:
       - "8000"
     depends_on:
