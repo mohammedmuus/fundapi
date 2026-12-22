@@ -68,7 +68,7 @@ services:
       DATABASE_REPLICA_URL: postgres://fundapi:${POSTGRES_PASSWORD}@db-replica:5432/fundapi
       REDIS_URL: redis://redis:6379/1
       NUM_PROXIES: "1"
-      ALLOWED_HOSTS: localhost,127.0.0.1,web
+      ALLOWED_HOSTS: localhost,127.0.0.1,web,10.0.2.2
       PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
       ML_SERVICE_URL: http://ml:8100
     expose:
