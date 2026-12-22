@@ -1,5 +1,6 @@
 """Django settings for fundapi. Values that differ per environment come from .env."""
 
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -51,6 +52,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "drf_spectacular",
     "drf_spectacular_sidecar",
     "funds",
@@ -136,6 +138,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 REST_FRAMEWORK = {
+    # Mobile apps send "Authorization: Bearer <access token>". Sessions stay for the
+    # admin and the browsable API. Basic auth (password on every request) is off.
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
@@ -143,12 +151,13 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "60/minute", "user": "120/minute"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "60/minute", "user": "120/minute", "auth": "10/minute"},
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     # How many proxies sit in front of Django. 0 on a laptop, 1 behind Nginx.
     # Throttling then trusts only the address added by our own proxy.
     "NUM_PROXIES": env.int("NUM_PROXIES", default=0),
 }
+
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "fundapi",
@@ -204,3 +213,17 @@ ML_SERVICE_URL = env("ML_SERVICE_URL", default="")
 ML_SERVICE_API_KEY = env("ML_SERVICE_API_KEY", default="")
 ML_SERVICE_TIMEOUT = env.float("ML_SERVICE_TIMEOUT", default=1.0)
 ML_SERVICE_PAUSE_SECONDS = env.int("ML_SERVICE_PAUSE_SECONDS", default=30)
+
+
+# Tokens for the mobile app (Chapter 15). Access tokens are short so a stolen one
+# expires quickly. Each refresh returns a new refresh token and blacklists the old one.
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env.int("JWT_ACCESS_MINUTES", default=5)),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=env.int("JWT_REFRESH_DAYS", default=1)),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": True,
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": env("JWT_SIGNING_KEY", default=SECRET_KEY),
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}

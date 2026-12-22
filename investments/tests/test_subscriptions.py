@@ -29,7 +29,7 @@ class SubscriptionApiTests(APITestCase):
     def test_requires_authentication(self):
         self.client.force_authenticate(None)
         response = self.post({"fund_code": "ICASH", "amount": "250000.00"})
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_requires_idempotency_key(self):
         response = self.post({"fund_code": "ICASH", "amount": "250000.00"}, key=None)
