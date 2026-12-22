@@ -16,3 +16,5 @@ prometheus_client==0.27.0
 certifi==2026.11.20
 httpcore==1.0.9
 httpx==0.29.0
+djangorestframework-simplejwt==5.5.1
+pyjwt==2.15.1
