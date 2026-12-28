@@ -56,10 +56,14 @@ class PricePendingSubscriptionsTests(TestCase):
         self.assertEqual(holding.units, Decimal("168656.8171"))
 
     def test_refuses_draft_nav(self):
-        self.nav.status = FundNav.Status.DRAFT
-        self.nav.save()
+        draft_nav = FundNav.objects.create(
+            fund=self.fund,
+            nav_date=timezone.localdate() + timedelta(days=1),
+            nav_per_unit=Decimal("1.4823"),
+            status=FundNav.Status.DRAFT,
+        )
         with self.assertRaises(ValueError):
-            price_pending_subscriptions(self.nav)
+            price_pending_subscriptions(draft_nav)
 
     def test_largest_amount_at_lowest_nav_fits_units_and_holding(self):
         lowest_nav = FundNav.objects.create(
