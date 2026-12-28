@@ -9,6 +9,10 @@ class HoldingAdmin(admin.ModelAdmin):
     list_filter = ["fund"]
     readonly_fields = ["client", "fund", "units", "updated_at"]
 
+    # Units change only through pricing, so nobody deletes a holding here.
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(Subscription)
 class SubscriptionAdmin(admin.ModelAdmin):

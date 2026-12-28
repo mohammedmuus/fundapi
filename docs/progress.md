@@ -12,8 +12,8 @@ For each part `tester` writes the failing test, `backend` fixes it and `security
 |---|---|---|---|
 | 1. Maximum amount for each fund | backend | Over the maximum answers 400. The ceiling and the minimums are enforced in the admin and the database. The largest amount at NAV 0.0001 is priced and fits. | Done, `11553f3` |
 | 2. NAV safeguards | backend | Zero and negative NAV are refused by validation and the database. A published NAV cannot be edited or deleted. | Done, `8bebfa6` |
-| 3. One bad record does not stop the others | backend | The others are priced, the bad one stays pending and is listed, and a second run credits nobody twice. | Done |
-| 4. Holdings cannot be deleted in the admin | backend | Single and bulk delete are refused, even for a superuser. | Waiting |
+| 3. One bad record does not stop the others | backend | The others are priced, the bad one stays pending and is listed, and a second run credits nobody twice. | Done, `0aee973` |
+| 4. Holdings cannot be deleted in the admin | backend | Single and bulk delete are refused, even for a superuser. | Done |
 | 5. Resend after closing, and NUL in the fund code | backend | A resend returns the first result after the fund closes or its maximum is lowered. NUL answers 400 on subscriptions and is tested on the NAV address. | Waiting |
 
 ## Rules Muus decided
@@ -48,3 +48,6 @@ For each part `tester` writes the failing test, `backend` fixes it and `security
 - The pricing service must not be called inside another transaction. If it is, a run with an unpriced record undoes everything while its error still says some were settled. Nothing calls it that way today.
 - The database does not refuse a subscription amount of zero or less, or a holding that is not a number. The API and the admin do not allow them, so only direct SQL or a script could store one.
 - The time a holding was last updated does not change when units are credited, so the admin shows an old time.
+- HIGH, there before this work: pressing Save on a holding or subscription page in the admin writes back every old value. If pricing settles the same record at that moment, the client loses the units, or the subscription goes back to pending and is credited twice. Waiting for the decision of Muus.
+- The page for adding a holding in the admin opens but always ends in a server error. It cannot create units.
+- No test proves that a holding survives when staff try to delete its client or its fund. The models refuse it today.
