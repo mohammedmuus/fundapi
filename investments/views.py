@@ -58,6 +58,12 @@ class SubscriptionViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewse
         if existing is not None:
             return self._replay(existing, fund, amount)
 
+        if not fund.is_active:
+            # The same words as for an unknown code, so the answer does not reveal the fund.
+            message = serializer.fields["fund_code"].error_messages["does_not_exist"]
+            message = message.format(slug_name="code", value=fund.code)
+            raise ValidationError({"fund_code": [message]})
+
         has_holding = Holding.objects.filter(client=request.user, fund=fund).exists()
         minimum = fund.min_subsequent_amount if has_holding else fund.min_initial_amount
         if amount < minimum:

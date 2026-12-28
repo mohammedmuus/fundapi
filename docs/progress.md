@@ -14,8 +14,8 @@ For each part `tester` writes the failing test, `backend` fixes it and `security
 | 2. NAV safeguards | backend | Zero and negative NAV are refused by validation and the database. A published NAV cannot be edited or deleted. | Done, `8bebfa6` |
 | 3. One bad record does not stop the others | backend | The others are priced, the bad one stays pending and is listed, and a second run credits nobody twice. | Done, `0aee973` |
 | 4. Holdings cannot be deleted in the admin | backend | Single and bulk delete are refused, even for a superuser. | Done, `a98ac19` |
-| 4b. Holdings and subscriptions are view only in the admin (added by Muus after the review of part 4) | backend | A posted Save answers 403 and changes nothing. Both pages still open. | Done |
-| 5. Resend after closing, and NUL in the fund code | backend | A resend returns the first result after the fund closes or its maximum is lowered. NUL answers 400 on subscriptions and is tested on the NAV address. | Waiting |
+| 4b. Holdings and subscriptions are view only in the admin (added by Muus after the review of part 4) | backend | A posted Save answers 403 and changes nothing. Both pages still open. | Done, `f3ea0af` |
+| 5. Resend after closing, and NUL in the fund code | backend | A resend returns the first result after the fund closes or its maximum is lowered. NUL answers 400 on subscriptions and 404 on the fund and NAV addresses. | Done |
 
 ## Rules Muus decided
 
@@ -53,3 +53,6 @@ For each part `tester` writes the failing test, `backend` fixes it and `security
 - The page for adding a holding in the admin opens but always ends in a server error. It cannot create units.
 - No test proves that a holding survives when staff try to delete its client or its fund. The models refuse it today.
 - Users are managed on the default Django admin page. From reading the code, not tested: staff who may change users could make themselves superuser, while the house rule allows only superusers there.
+- A signed-in client can tell a closed fund from an unknown code, by sending a bad amount or a key they used before. Nothing else about the fund is shown.
+- A NUL in the Idempotency-Key header gives a server error on the development server. From reading its code, gunicorn refuses such a header before it reaches the app. Nothing is saved.
+- A request that has passed the check for a closed fund can still be saved just after staff close that fund.

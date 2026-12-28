@@ -18,6 +18,8 @@ class FundViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = FundSerializer
     permission_classes = [AllowAny]
     lookup_field = "code"
+    # The router's default without NUL, which PostgreSQL cannot look up.
+    lookup_value_regex = r"[^/.\x00]+"
 
     @extend_schema(responses=FundNavSerializer)
     @action(detail=True, methods=["get"])
