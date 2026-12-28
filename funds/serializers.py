@@ -6,7 +6,14 @@ from .models import Fund, FundNav
 class FundSerializer(serializers.ModelSerializer):
     class Meta:
         model = Fund
-        fields = ["code", "name", "description", "min_initial_amount", "min_subsequent_amount"]
+        fields = [
+            "code",
+            "name",
+            "description",
+            "min_initial_amount",
+            "min_subsequent_amount",
+            "max_subscription_amount",
+        ]
 
 
 class FundNavSerializer(serializers.ModelSerializer):

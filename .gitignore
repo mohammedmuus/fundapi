@@ -25,3 +25,6 @@ RELEASE
 .idea/
 ml/data/
 ml/artifacts/
+
+# Side copies made for agents
+.claude/worktrees/

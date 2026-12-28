@@ -8,8 +8,8 @@ A signed-in client asks to invest an amount in a fund. The request must be betwe
 
 | Item | Value |
 |---|---|
-| Branch | `fix/subscription-findings` |
-| Commit | `3080b6f0decaaa6347d78b504544d091c8c4e0a3` |
+| Branch | `feat/parallel-trial` |
+| Commit | `014f724c8a68b0ec3972245171f8c8e75679d0a2` |
 | Date | 2026-12-28 |
 | Python | 3.14.10 |
 | Django | 6.1.4 |
@@ -19,7 +19,7 @@ A signed-in client asks to invest an amount in a fund. The request must be betwe
 | Database used | `test_fundapi`, a temporary PostgreSQL database, created and removed by the run |
 | Settings | `config.settings_test`: one database, no replica, cache in memory |
 
-Only `docs/progress.md` had an uncommitted change. The code and the tests were exactly those of the commit.
+Nothing was uncommitted during the run.
 
 ## 3. Test cases
 
@@ -190,15 +190,54 @@ Tests in `investments/tests/test_subscription_admin.py`, signed in as a superuse
 | SAD-03 | Post a Save | Post the form | 200,000 | 403 | As expected | Passed | `SubscriptionAdminTests.test_posted_save_is_forbidden` |
 | SAD-04 | Save while pricing settles it | Post Save, price during the request | 200,000 at 1.6000 | Stays settled, 125,000 units once | As expected | Passed | `SaveDuringPricingTests.test_save_does_not_undo_the_pricing` |
 
+### 3.11 Public fund list and detail
+
+Tests in `funds/tests/test_fund_api.py`.
+
+| ID | Scenario | Steps | Test data | Expected result | Actual result | Status | Test name |
+|---|---|---|---|---|---|---|---|
+| API-01 | Maximum in the list | Read the list | Default maximum, and 250,000.50 | 1000000000.00 and 250000.50 | As expected | Passed | `FundApiTests.test_list_shows_the_default_and_the_lowered_maximum` |
+| API-02 | Maximum in the detail | Read each fund | Same | Same | As expected | Passed | `FundApiTests.test_detail_shows_the_default_and_the_lowered_maximum` |
+| API-03 | Maximum is changed | Read, change, read again | 500,000 | The next answer shows 500000.00 | As expected | Passed | `FundApiTests.test_changed_maximum_shows_on_the_next_request` |
+| API-04 | Only public fields | Read the list and detail | One fund | Exactly the six public fields | As expected | Passed | `FundApiTests.test_list_and_detail_show_only_the_public_fields` |
+| API-05 | Closed fund | Read the list and its detail | One closed fund | Not listed, detail answers 404 | As expected | Passed | `FundApiTests.test_closed_fund_is_not_listed_and_its_detail_answers_404` |
+| API-06 | Write, signed out | POST, PUT, PATCH and DELETE | Valid values | 405, nothing changes | As expected | Passed | `FundApiTests.test_signed_out_visitor_cannot_write` |
+| API-07 | Write, signed in | Same, with a client's token | Same | 405, nothing changes | As expected | Passed | `FundApiTests.test_signed_in_client_cannot_write` |
+| API-08 | Queries for the list | Read with one fund, then more | 1 and 7 funds | The same number of queries | As expected | Passed | `FundApiTests.test_list_uses_the_same_number_of_queries_for_one_fund_as_for_several` |
+
+### 3.12 Which requests a NAV may price
+
+Tests in `investments/tests/test_pricing_scope.py`. The NAV of ICASH is 1.6000 for 11 March 2026 and times are in Dar es Salaam, unless a row says otherwise.
+
+| ID | Scenario | Steps | Test data | Expected result | Actual result | Status | Test name |
+|---|---|---|---|---|---|---|---|
+| SCO-01 | Request made the day after | Price the fund | 200,000 | Pending, no units, settled 0 | As expected | Passed | `NavDateTests.test_request_made_the_day_after_the_nav_date_stays_pending` |
+| SCO-02 | Same, client already has units | Price the fund | 200,000, holds 500 units | Pending, still 500 units | As expected | Passed | `NavDateTests.test_late_request_adds_nothing_to_units_the_client_already_holds` |
+| SCO-03 | NAV date and the day before | Price the fund | 200,000 and 400,000 | 125,000 and 250,000 units | As expected | Passed | `NavDateTests.test_requests_made_on_the_nav_date_and_the_day_before_are_settled` |
+| SCO-04 | Late request waits for its own day | Price both days, then both again | 200,000 at 1.6000, 200,000 at 1.2500 | 125,000 and 160,000 units, each credited once | As expected | Passed | `NavDateTests.test_late_request_is_priced_once_by_the_nav_of_its_own_day` |
+| SCO-05 | Midnight, ordinary day | Requests at 00:00:00, 23:59:59 and the last microsecond, and next day at 00:00:00, 02:59:59 and 03:00:00 | 11 March 2026 | First three settled, last three pending | As expected | Passed | `LocalMidnightTests.test_ordinary_day_ends_at_local_midnight` |
+| SCO-06 | Midnight, month end | Same | 30 April 2026 | Same | As expected | Passed | `LocalMidnightTests.test_month_end_ends_at_local_midnight` |
+| SCO-07 | Midnight before a leap day | Same | 28 February 2028 | Same | As expected | Passed | `LocalMidnightTests.test_28_february_in_a_leap_year_ends_before_the_leap_day` |
+| SCO-08 | Midnight after a leap day | Same | 29 February 2028 | Same | As expected | Passed | `LocalMidnightTests.test_leap_day_ends_before_1_march` |
+| SCO-09 | Day changes at 21:00 UTC | Requests at 20:59:59 and 21:00:00 UTC | 200,000 each | First settled, second pending | As expected | Passed | `LocalMidnightTests.test_day_changes_at_21_00_utc` |
+| SCO-10 | Another fund's request | Price ICASH | 200,000 in ICASH, 300,000 in IGROWTH | ICASH settled, IGROWTH pending with no holding | As expected | Passed | `FundTests.test_other_fund_keeps_its_pending_requests_and_gets_no_holding` |
+| SCO-11 | One client in both funds | Price ICASH | Holds 1,000 and 70 units | 126,000 in ICASH, still 70 in IGROWTH | As expected | Passed | `FundTests.test_client_in_both_funds_is_credited_only_in_the_priced_fund` |
+| SCO-12 | Two funds, same date | Price both | 200,000 at 1.6000, 300,000 at 2.5000 | 125,000 and 120,000 units | As expected | Passed | `FundTests.test_two_funds_on_the_same_date_each_use_their_own_nav` |
+| SCO-13 | Command and the date | Run `price_subscriptions` | Two in time, one late | Prints settled 2, late one pending | As expected | Passed | `PriceSubscriptionsCommandTests.test_command_leaves_out_later_requests_and_counts_the_rest` |
+| SCO-14 | Command and the fund | Run it for ICASH | One request in each fund | Prints settled 1, IGROWTH pending | As expected | Passed | `PriceSubscriptionsCommandTests.test_command_leaves_out_the_other_fund_and_counts_the_rest` |
+| SCO-15 | Command, only the other fund has a NAV | Run it for ICASH | IGROWTH at 2.5000 | Fails with a message, request pending | As expected | Passed | `PriceSubscriptionsCommandTests.test_command_never_borrows_the_nav_of_another_fund` |
+
+The date and fund rules were also broken in memory, in temporary runs that were not committed. Without the date rule 9 of the 15 tests failed. Without the fund rule 4 failed. SCO-15 checks how the command finds the NAV, and was not proved this way.
+
 ## 4. Totals
 
-From the run of the whole project on 2026-12-28, in 13.310 seconds.
+From the run of the whole project on 2026-12-28, in 11.254 seconds.
 
 | | Run | Passed | Failed | Skipped |
 |---|---|---|---|---|
-| This module, listed in section 3 | 90 | 90 | 0 | 0 |
+| This module, listed in section 3 | 113 | 113 | 0 | 0 |
 | Other areas, only counted | 57 | 57 | 0 | 0 |
-| Whole project | 147 | 147 | 0 | 0 |
+| Whole project | 170 | 170 | 0 | 0 |
 
 The other areas include audit, ML, sign in, metrics, health, NAV cache, database routing, security headers and error reporting.
 
@@ -210,27 +249,27 @@ Coverage was not measured, because the `coverage` package is not installed in `.
 
 | Group | Level | What is missing |
 |---|---|---|
-| 1. Normal use | Good, one gap | The pricing command is tested only when it fails, never on a clean run. |
+| 1. Normal use | Good | Nothing known. The pricing command is tested on a clean run and when it fails. |
 | 2. Limits | Good at the top, thin at the bottom | Exactly the minimum, one cent under it, the later minimum refused, a key of 64 and 65 characters, Swahili and Arabic text. |
-| 3. Bad input | Thin | Missing, text, zero, negative and three-decimal amounts; missing fund code; blank key; wrong fund or date in the command. |
+| 3. Bad input | Thin | Missing, text, zero, negative and three-decimal amounts; missing fund code; blank key; an unknown fund code, or a wrong or badly written date, in the command. |
 | 4. Access | Partly | Limits, holdings and subscriptions in the admin are tested only as a superuser. |
 | 5. States | Partly | Subscriptions: pending to settled only, because failed is not built. |
 | 6. Twice and together | Good | Two people saving the same NAV or fund at the same moment. |
 | 7. Failure | Good | The connection loss is simulated. Deadlock and lock timeout are not tested. |
-| 8. Time | Very thin | No test of the date rule in pricing, midnight in Dar es Salaam against UTC, month end or leap day. |
-| 9. Money | Partly | An exact rounding tie, adding to an ordinary holding, two requests from one client. Partial payment and reversal are not built. |
+| 8. Time | Good for the date rule | Year end. The 15:00 cut-off is not built. |
+| 9. Money | Partly | An exact rounding tie, and the holding total after two requests from one client in one run. Partial payment and reversal are not built. |
 | 10. Attack | Thin | Extra fields in the request, SQL text, script tags, too many requests. The module takes no uploads. |
-| 11. Speed | Not tested | No query count, no large number of rows, no index check. |
+| 11. Speed | Very thin | Only the public fund list has a query count test. The subscription list, the pricing run, a large number of rows and indexes are not tested. |
 | 12. Outputs | Partly | No audit line exists to test. Pages of the list are not tested. There is no email, PDF or Excel. |
 
 ### 5.2 Gaps found while writing this document
 
 These come from reading the tests against the code. They are not in `docs/progress.md`. None is a proven fault.
 
-- No test proves that a request made after the NAV date is left pending, on any date or around midnight. From reading them, the tests would still pass if that rule were removed.
-- No test proves that pricing one fund leaves another fund's pending requests alone.
+- No test reads the maximum from the public API and sends it to the subscription address. Both use the same field today.
+- No test proves that a request above the ceiling that is made after the NAV date, or for another fund, does not make the run end with an error.
 - The rounding rule is half up, but no test uses an exact tie. By calculation, both rounding figures come out the same with half-even rounding, so that mistake would pass.
-- No test adds units to an ordinary holding that already has some, or prices two requests of one client in one run.
+- Two requests of one client in one run are tested as settled, but no test checks that the holding got both amounts. A break that lost the first amount was not noticed by `test_pricing.py` or `test_pricing_scope.py`.
 - No test sends extra fields such as status, units or client in a request. The code does not read them.
 - No test posts a delete, a bulk delete or an add for a subscription in the admin. The code refuses all three.
 - The admin tests for fund limits, holdings and subscriptions use only a superuser. Staff with fewer rights are tested only for draft NAVs.
@@ -268,7 +307,8 @@ NAV and fund limits:
 - If a NAV is published while someone else submits its form, the NAV is safe but that person sees a server error.
 - Direct SQL can store NaN as a NAV.
 - The two minimum amounts of a fund can be zero or negative.
-- The public fund API does not show the maximum.
+- The public API reads the limits from the replica, so just after a change it can show the old ones for a short time. The subscription address checks the primary database.
+- The API schema marks the maximum as optional, although the API always sends it. This matters only to a client generated from the schema.
 - The admin reads funds from the replica, so a late replica can bring back an old limit.
 - No test proves that limits are read from the primary database, because the test settings have no replica.
 - Before deploying, check that no fund has a minimum above TZS 1,000,000,000 and that no NAV is zero or negative. The migrations stop if one does, after `deploy.sh` has already put the new code on disk.
@@ -299,7 +339,7 @@ Only the files of this module:
 
 ```powershell
 cd "D:\itrustpractise\fundapi"
-.venv\Scripts\python.exe manage.py test funds.tests.test_fund_limits funds.tests.test_nav_safeguards funds.tests.test_fund_code investments --settings=config.settings_test --noinput -v 2
+.venv\Scripts\python.exe manage.py test funds.tests.test_fund_limits funds.tests.test_nav_safeguards funds.tests.test_fund_code funds.tests.test_fund_api investments --settings=config.settings_test --noinput -v 2
 ```
 
 The second command also runs the other risk scoring tests in `investments`.
