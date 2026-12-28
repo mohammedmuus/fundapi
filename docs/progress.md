@@ -15,7 +15,7 @@ For each part `tester` writes the failing test, `backend` fixes it and `security
 | 3. One bad record does not stop the others | backend | The others are priced, the bad one stays pending and is listed, and a second run credits nobody twice. | Done, `0aee973` |
 | 4. Holdings cannot be deleted in the admin | backend | Single and bulk delete are refused, even for a superuser. | Done, `a98ac19` |
 | 4b. Holdings and subscriptions are view only in the admin (added by Muus after the review of part 4) | backend | A posted Save answers 403 and changes nothing. Both pages still open. | Done, `f3ea0af` |
-| 5. Resend after closing, and NUL in the fund code | backend | A resend returns the first result after the fund closes or its maximum is lowered. NUL answers 400 on subscriptions and 404 on the fund and NAV addresses. | Done |
+| 5. Resend after closing, and NUL in the fund code | backend | A resend returns the first result after the fund closes or its maximum is lowered. NUL answers 400 on subscriptions and 404 on the fund and NAV addresses. | Done, `3080b6f` |
 
 ## Rules Muus decided
 
@@ -56,3 +56,4 @@ For each part `tester` writes the failing test, `backend` fixes it and `security
 - A signed-in client can tell a closed fund from an unknown code, by sending a bad amount or a key they used before. Nothing else about the fund is shown.
 - A NUL in the Idempotency-Key header gives a server error on the development server. From reading its code, gunicorn refuses such a header before it reaches the app. Nothing is saved.
 - A request that has passed the check for a closed fund can still be saved just after staff close that fund.
+- `docs/testing/subscriptions.md` lists what no test covers yet. The most important ones: a request made after the NAV date, pricing one fund beside another, an exact rounding tie, and an audit line for pricing and NAV changes, which is not built.
