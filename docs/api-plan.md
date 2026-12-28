@@ -6,6 +6,9 @@
 
 ## Subscriptions
 - POST /api/v1/subscriptions/ create a subscription (needs Idempotency-Key header)
+  - The amount must be between the fund's minimum and maximum, else 400.
+  - The same key and request gives the first result, also after the fund closed.
+  - The same key with a different request gives 409.
 - GET /api/v1/subscriptions/ list the signed-in client's subscriptions
 
 ## Redemptions

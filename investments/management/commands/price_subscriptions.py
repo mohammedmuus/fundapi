@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from funds.models import FundNav
-from investments.services.pricing import price_pending_subscriptions
+from investments.services.pricing import PricingIncomplete, price_pending_subscriptions
 
 
 class Command(BaseCommand):
@@ -25,5 +25,8 @@ class Command(BaseCommand):
         except FundNav.DoesNotExist as exc:
             raise CommandError("No published NAV for that fund and date.") from exc
 
-        settled = price_pending_subscriptions(nav)
+        try:
+            settled = price_pending_subscriptions(nav)
+        except PricingIncomplete as incomplete:
+            raise CommandError(str(incomplete)) from incomplete
         self.stdout.write(self.style.SUCCESS(f"Settled {settled} subscription(s)."))
