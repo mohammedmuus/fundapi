@@ -1,0 +1,2 @@
+# Private settings that a side copy needs to run the tests.
+.env
