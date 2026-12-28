@@ -1,0 +1,9 @@
+{
+  "checks": [
+    {"name": "Lint", "folder": ".", "run": ["python", "-m", "ruff", "check", "."]},
+    {"name": "Format", "folder": ".", "run": ["python", "-m", "ruff", "format", "--check", "."]},
+    {"name": "Django", "folder": ".", "run": ["python", "manage.py", "check", "--settings=config.settings_test"]},
+    {"name": "Migrations", "folder": ".", "run": ["python", "manage.py", "makemigrations", "--check", "--dry-run", "--settings=config.settings_test"]},
+    {"name": "Tests", "folder": ".", "run": ["python", "manage.py", "test", "--settings=config.settings_test"]}
+  ]
+}
