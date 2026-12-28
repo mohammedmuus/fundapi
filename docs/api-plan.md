@@ -6,6 +6,7 @@
 
 ## Subscriptions
 - POST /api/v1/subscriptions/ create a subscription (needs Idempotency-Key header)
+  - The amount must be between the fund's minimum and maximum, else 400.
 - GET /api/v1/subscriptions/ list the signed-in client's subscriptions
 
 ## Redemptions

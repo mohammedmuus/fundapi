@@ -65,6 +65,44 @@ class SubscriptionApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
         self.assertEqual(Subscription.objects.count(), 1)
 
+    def test_accepts_exactly_the_maximum_amount(self):
+        response = self.post({"fund_code": "ICASH", "amount": "1000000000.00"})
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Subscription.objects.get().amount, Decimal("1000000000.00"))
+
+    def test_rejects_first_subscription_one_cent_above_the_maximum(self):
+        response = self.post({"fund_code": "ICASH", "amount": "1000000000.01"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("amount", response.data)
+        self.assertEqual(Subscription.objects.count(), 0)
+
+    def test_maximum_also_applies_when_client_already_holds_units(self):
+        Holding.objects.create(client=self.client_user, fund=self.fund, units=Decimal("10"))
+        response = self.post({"fund_code": "ICASH", "amount": "1000000000.01"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("amount", response.data)
+        self.assertEqual(Subscription.objects.count(), 0)
+
+    def test_lower_maximum_applies_only_to_its_own_fund(self):
+        Fund.objects.create(
+            code="IGROWTH",
+            name="iGrowth Fund",
+            min_initial_amount=Decimal("100000.00"),
+            min_subsequent_amount=Decimal("10000.00"),
+        )
+        Fund.objects.filter(code="ICASH").update(max_subscription_amount=Decimal("500000.00"))
+        at_maximum = self.post({"fund_code": "ICASH", "amount": "500000.00"}, key="key-001")
+        self.assertEqual(at_maximum.status_code, status.HTTP_201_CREATED)
+        above = self.post({"fund_code": "ICASH", "amount": "500000.01"}, key="key-002")
+        self.assertEqual(above.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("amount", above.data)
+        other_fund = self.post({"fund_code": "IGROWTH", "amount": "500000.01"}, key="key-003")
+        self.assertEqual(other_fund.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(
+            set(Subscription.objects.values_list("fund__code", "amount")),
+            {("ICASH", Decimal("500000.00")), ("IGROWTH", Decimal("500000.01"))},
+        )
+
     def test_list_shows_only_own_subscriptions(self):
         Subscription.objects.create(
             client=self.other_user, fund=self.fund, amount=Decimal("500000.00"), idempotency_key="x"

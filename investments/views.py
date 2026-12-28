@@ -62,6 +62,9 @@ class SubscriptionViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewse
         minimum = fund.min_subsequent_amount if has_holding else fund.min_initial_amount
         if amount < minimum:
             raise ValidationError({"amount": f"The minimum for this fund is {minimum} TZS."})
+        maximum = fund.max_subscription_amount
+        if amount > maximum:
+            raise ValidationError({"amount": f"The maximum for this fund is {maximum} TZS."})
 
         try:
             with transaction.atomic():

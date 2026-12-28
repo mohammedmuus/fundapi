@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -59,3 +60,20 @@ class PricePendingSubscriptionsTests(TestCase):
         self.nav.save()
         with self.assertRaises(ValueError):
             price_pending_subscriptions(self.nav)
+
+    def test_largest_amount_at_lowest_nav_fits_units_and_holding(self):
+        lowest_nav = FundNav.objects.create(
+            fund=self.fund,
+            nav_date=timezone.localdate() + timedelta(days=1),
+            nav_per_unit=Decimal("0.0001"),
+            status=FundNav.Status.PUBLISHED,
+        )
+        self.subscription.amount = Decimal("1000000000.00")
+        self.subscription.save()
+        settled = price_pending_subscriptions(lowest_nav)
+        self.subscription.refresh_from_db()
+        holding = Holding.objects.get(client=self.user, fund=self.fund)
+        self.assertEqual(settled, 1)
+        self.assertEqual(self.subscription.status, Subscription.Status.SETTLED)
+        self.assertEqual(self.subscription.units, Decimal("10000000000000.0000"))
+        self.assertEqual(holding.units, Decimal("10000000000000.0000"))
