@@ -1,6 +1,17 @@
 # Progress
 
-## Goal
+## Current work: two parts at the same time
+
+On the branch `feat/parallel-trial`. Each part is built in its own side copy and touches only the files it owns.
+
+| Part | Agent | Files it owns | What proves it is done | State |
+|---|---|---|---|---|
+| A. The public fund API shows the maximum subscription amount | backend | `funds/serializers.py`, `funds/tests/test_fund_api.py` (new) | The list and the detail show `max_subscription_amount`, and all checks pass. | Building |
+| B. Tests for a request made after the NAV date and for pricing one fund beside another | tester | `investments/tests/test_pricing_scope.py` (new) | The tests pass. They fail when the date rule or the fund rule is broken inside a temporary test run, with a patch kept in the scratch folder and never committed. The pricing code is not edited. A real bug is reported, not fixed. | Building |
+
+`docs/` belongs to the lead until both parts are joined.
+
+## Finished work: subscription findings
 
 Fix five findings in subscriptions and pricing, on the branch `fix/subscription-findings`. This is a practice project with fake data.
 
