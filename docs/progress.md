@@ -6,10 +6,10 @@ On the branch `feat/parallel-trial`. Each part is built in its own side copy and
 
 | Part | Agent | Files it owns | What proves it is done | State |
 |---|---|---|---|---|
-| A. The public fund API shows the maximum subscription amount | backend | `funds/serializers.py`, `funds/tests/test_fund_api.py` (new) | The list and the detail show `max_subscription_amount`, and all checks pass. | Building |
-| B. Tests for a request made after the NAV date and for pricing one fund beside another | tester | `investments/tests/test_pricing_scope.py` (new) | The tests pass. They fail when the date rule or the fund rule is broken inside a temporary test run, with a patch kept in the scratch folder and never committed. The pricing code is not edited. A real bug is reported, not fixed. | Building |
+| A. The public fund API shows the maximum subscription amount | backend | `funds/serializers.py`, `funds/tests/test_fund_api.py` (new) | The list and the detail show `max_subscription_amount`, and all checks pass. | Done, `b0b6e61` |
+| B. Tests for a request made after the NAV date and for pricing one fund beside another | tester | `investments/tests/test_pricing_scope.py` (new) | The tests pass. They fail when the date rule or the fund rule is broken inside a temporary test run, with a patch kept in the scratch folder and never committed. The pricing code is not edited. A real bug is reported, not fixed. | Done, `014f724`. No bug found. |
 
-`docs/` belongs to the lead until both parts are joined.
+Both parts are joined. The security review had no high or medium findings. Not decided yet: two small tests that `tester` suggested, listed first and fourth in section 5.2 of `docs/testing/subscriptions.md`.
 
 ## Finished work: subscription findings
 
@@ -51,7 +51,8 @@ For each part `tester` writes the failing test, `backend` fixes it and `security
 - When a NAV is published while someone else submits its form, the NAV is safe but that person sees a server error page.
 - Direct SQL can store NaN as a NAV, because PostgreSQL counts it as above zero. The admin and the models refuse it.
 - The two minimum amounts of a fund can be zero or negative.
-- The public fund API shows the minimums but not the maximum, so the app learns the maximum only from the 400 answer.
+- The public API reads the limits from the replica, so just after a change it can show the old ones for a short time. The subscription address checks the primary database.
+- The API schema marks the maximum as optional, although the API always sends it. This matters only to a client generated from the schema.
 - The admin reads funds from the replica. If the replica is behind, saving a fund can write back an old limit.
 - No test proves that the fund limits are read from the primary database, because the test settings have no replica.
 - Before deploying, check that no fund has a minimum above TZS 1,000,000,000 and that no stored NAV is zero or negative. The migrations stop if one does, and `deploy.sh` has already put the new code on disk by then.
@@ -67,4 +68,4 @@ For each part `tester` writes the failing test, `backend` fixes it and `security
 - A signed-in client can tell a closed fund from an unknown code, by sending a bad amount or a key they used before. Nothing else about the fund is shown.
 - A NUL in the Idempotency-Key header gives a server error on the development server. From reading its code, gunicorn refuses such a header before it reaches the app. Nothing is saved.
 - A request that has passed the check for a closed fund can still be saved just after staff close that fund.
-- `docs/testing/subscriptions.md` lists what no test covers yet. The most important ones: a request made after the NAV date, pricing one fund beside another, an exact rounding tie, and an audit line for pricing and NAV changes, which is not built.
+- `docs/testing/subscriptions.md` lists what no test covers yet. The most important ones: the maximum shown by the API against the one enforced, the holding total after two requests from one client in one run, an exact rounding tie, and an audit line for pricing and NAV changes, which is not built.
