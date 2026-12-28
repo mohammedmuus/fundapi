@@ -63,3 +63,18 @@ class HoldingAdminTests(TestCase):
         )
         self.assertContains(response, "125000.0000")
         self.assertNotContains(response, self.delete_url)
+
+    def test_page_has_no_save_button(self):
+        response = self.client.get(
+            reverse("admin:investments_holding_change", args=[self.holding.pk])
+        )
+        self.assertNotContains(response, '<input type="submit"', status_code=200)
+
+    def test_posted_save_is_forbidden(self):
+        before = self.saved_holdings()
+        response = self.client.post(
+            reverse("admin:investments_holding_change", args=[self.holding.pk]),
+            {"_save": "Save"},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.saved_holdings(), before)

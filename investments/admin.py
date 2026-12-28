@@ -9,7 +9,11 @@ class HoldingAdmin(admin.ModelAdmin):
     list_filter = ["fund"]
     readonly_fields = ["client", "fund", "units", "updated_at"]
 
-    # Units change only through pricing, so nobody deletes a holding here.
+    # Units change only through pricing, so nobody edits or deletes a holding here.
+    # Even with every field read only, Save writes the old units back over a pricing run.
+    def has_change_permission(self, request, obj=None):
+        return False
+
     def has_delete_permission(self, request, obj=None):
         return False
 
@@ -44,7 +48,11 @@ class SubscriptionAdmin(admin.ModelAdmin):
 
     # Subscriptions are money records: created only through the API (with an
     # idempotency key) and never deleted. The admin is for looking and reviewing.
+    # Save is off too: it could put a subscription back to pending while pricing settles it.
     def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
         return False
 
     def has_delete_permission(self, request, obj=None):
